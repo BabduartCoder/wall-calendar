@@ -17,37 +17,86 @@
         font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       }
 
-      /* Use CSS Grid for the 1/2 + 1/4 + 1/4 layout */
-      .dashboard {
-        display: grid;
-        grid-template-columns: 2fr 1fr;   /* Left half (2 parts), right half (1 part) */
-        grid-template-rows: 1fr 1fr;      /* Top and bottom on the right side */
-        height: 100vh;
-        width: 100vw;
-        gap: 4px;                         /* Small gap between panels */
-        padding: 4px;
+      body {
+        display: flex;
+        flex-direction: column;
+      }
+
+      /* ⏰ TOP: BIG CLOCK BAR */
+      .clock-bar {
         background: #111;
+        color: #fff;
+        padding: 12px 24px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: flex-start;
+        border-radius: 0 0 20px 20px;
+        margin: 0 0 10px 0;
+      }
+
+      .clock-label {
+        font-size: 14px;
+        opacity: 0.7;
+        margin-bottom: 4px;
+      }
+
+      .clock-time {
+        font-size: 72px;
+        font-weight: 800;
+        letter-spacing: 2px;
+        line-height: 1.1;
+        white-space: nowrap;
+      }
+
+      /* MAIN DASHBOARD GRID */
+      .dashboard {
+        flex: 1;
+        display: grid;
+        grid-template-columns: 2fr 1fr;
+        grid-template-rows: auto 1fr 2fr;  /* weather small, tasks medium, news larger */
+        height: 100%;
+        width: 100%;
+        gap: 16px;
+        padding: 16px;
+        background: #000;
       }
 
       .panel {
-        background: #000;
-        border-radius: 8px;
+        background: #111;
+        border-radius: 20px;
         overflow: hidden;
+        box-shadow: 0 0 18px rgba(0, 0, 0, 0.7);
       }
 
       .calendar-panel {
-        grid-column: 1 / 2;   /* Left column */
-        grid-row: 1 / 3;      /* Span both rows (full height) */
+        grid-column: 1 / 2;
+        grid-row: 1 / 4;  /* span all rows on the left */
       }
 
       .weather-panel {
-        grid-column: 2 / 3;   /* Right column */
-        grid-row: 1 / 2;      /* Top-right */
+        grid-column: 2 / 3;
+        grid-row: 1 / 2;
+        background: #ffffff;
+        color: #000;
+      }
+
+      .tasks-panel {
+        grid-column: 2 / 3;
+        grid-row: 2 / 3;
+        background: #ffffff;
+        color: #000;
+        display: flex;
+        flex-direction: column;
+        padding: 12px 14px;
       }
 
       .news-panel {
-        grid-column: 2 / 3;   /* Right column */
-        grid-row: 2 / 3;      /* Bottom-right */
+        grid-column: 2 / 3;
+        grid-row: 3 / 4;
+        background: #ffffff;
+        color: #000;
       }
 
       iframe {
@@ -56,56 +105,424 @@
         height: 100%;
       }
 
-      /* Optional: simple titles over weather/news */
-      .panel-header {
-        position: absolute;
-        top: 6px;
-        left: 10px;
-        font-size: 14px;
-        color: #fff;
-        text-shadow: 0 0 4px #000;
-        z-index: 2;
-      }
-
       .panel-inner {
         position: relative;
         width: 100%;
         height: 100%;
       }
+
+      /* Generic header (used for Weather) */
+      .panel-header {
+        position: absolute;
+        top: 8px;
+        left: 12px;
+        font-size: 14px;
+        color: #000;
+        text-shadow: 0 0 4px rgba(255, 255, 255, 0.4);
+        z-index: 2;
+      }
+
+      /* Move ONLY the News label to the right side */
+      .news-panel .panel-header {
+        left: auto;
+        right: 12px;
+        text-shadow: none;
+      }
+
+      /* Tasks panel styling */
+      .tasks-title {
+        color: #000;
+        font-size: 18px;
+        font-weight: 600;
+        margin-bottom: 8px;
+      }
+
+      .tasks-input-row {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 10px;
+      }
+
+      .tasks-input-row input[type="text"] {
+        flex: 1;
+        padding: 8px 10px;
+        border-radius: 10px;
+        border: 1px solid #d4d4d8;
+        outline: none;
+        background: #f3f4f6;
+        color: #000;
+        font-size: 14px;
+      }
+
+      .tasks-input-row input[type="text"]::placeholder {
+        color: #9ca3af;
+      }
+
+      .tasks-input-row button {
+        padding: 8px 14px;
+        border-radius: 10px;
+        border: none;
+        background: #3b82f6;
+        color: #fff;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      .tasks-input-row button:hover {
+        opacity: 0.9;
+      }
+
+      .tasks-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        overflow-y: auto;
+      }
+
+      .tasks-list li {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        background: #f3f4f6;
+        border-radius: 10px;
+        padding: 6px 8px;
+        margin-bottom: 6px;
+        color: #111827;
+        font-size: 14px;
+      }
+
+      .tasks-left {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .tasks-list input[type="checkbox"] {
+        width: 16px;
+        height: 16px;
+        cursor: pointer;
+      }
+
+      .tasks-text.completed {
+        text-decoration: line-through;
+        opacity: 0.6;
+      }
+
+      .tasks-delete {
+        border: none;
+        background: transparent;
+        color: #ef4444;
+        cursor: pointer;
+        font-size: 14px;
+      }
+
+      /* Floating voice button (ChatGPT-style) */
+      .assistant-button {
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        border: none;
+        background: #22c55e;   /* green */
+        color: #ffffff;
+        font-size: 28px;
+        font-weight: bold;
+        cursor: pointer;
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 9999;
+      }
+
+      .assistant-button.listening {
+        background: #f97316;   /* orange when recording */
+      }
+
+      .assistant-tooltip {
+        position: fixed;
+        bottom: 90px;
+        right: 20px;
+        background: #111827;
+        color: #f9fafb;
+        padding: 8px 12px;
+        border-radius: 10px;
+        font-size: 13px;
+        max-width: 260px;
+        box-shadow: 0 6px 16px rgba(0, 0, 0, 0.6);
+        z-index: 9999;
+        display: none;
+      }
+
+      @media (max-width: 900px) {
+        .clock-time {
+          font-size: 48px;
+        }
+      }
     </style>
   </head>
   <body>
+    <!-- ⏰ BIG DIGITAL CLOCK -->
+    <div class="clock-bar">
+      <div class="clock-label">Time in Tampa, Florida:</div>
+      <div class="clock-time" id="clock-time">--:--:-- --</div>
+    </div>
+
     <div class="dashboard">
 
-      <!-- 🗓 LEFT: GOOGLE CALENDAR (1/2 of the screen) -->
+      <!-- 🗓 LEFT: GOOGLE CALENDAR -->
       <div class="panel calendar-panel">
         <iframe
           src="https://calendar.google.com/calendar/embed?src=426ad37dd78ff2af14c5390d1562337a058e801756ee63f88f491817a873e475%40group.calendar.google.com&ctz=America%2FNew_York"
         ></iframe>
       </div>
 
-      <!-- 🌤 TOP-RIGHT: WEATHER (1/4 of the screen) -->
+      <!-- 🌤 TOP-RIGHT: WEATHER -->
       <div class="panel weather-panel">
         <div class="panel-inner">
           <div class="panel-header">Weather</div>
-          <!-- You can change this URL to any weather site or widget that works in an iframe -->
-          <iframe
-            src="https://www.msn.com/en-us/weather"
-          ></iframe>
+          <a
+            class="weatherwidget-io"
+            href="https://forecast7.com/en/27d95n82d46/tampa/"
+            data-label_1="TAMPA"
+            data-label_2="WEATHER"
+            data-theme="dark"
+          >
+            TAMPA WEATHER
+          </a>
         </div>
       </div>
 
-      <!-- 📰 BOTTOM-RIGHT: NEWS (1/4 of the screen) -->
+      <!-- ✅ MIDDLE-RIGHT: TO-DO LIST -->
+      <div class="panel tasks-panel">
+        <div class="tasks-title">To-Do</div>
+        <div class="tasks-input-row">
+          <input
+            type="text"
+            id="task-input"
+            placeholder="Add a task..."
+          />
+          <button id="task-add-btn">Add</button>
+        </div>
+        <ul class="tasks-list" id="tasks-list"></ul>
+      </div>
+
+      <!-- 📰 BOTTOM-RIGHT: LIVE NEWS FEED -->
       <div class="panel news-panel">
         <div class="panel-inner">
+          <!-- Move our label to the right so it doesn’t clash with “Just in” on the left -->
           <div class="panel-header">News</div>
-          <!-- You can change this later to any news source you like -->
           <iframe
-            src="https://www.foxnews.com"
+            src="https://www.euronews.com/embed/timeline"
+            scrolling="no"
+            style="border:none; width:100%; height:100%;"
           ></iframe>
         </div>
       </div>
 
     </div>
+
+    <!-- ⏰ CLOCK SCRIPT -->
+    <script>
+      function updateClock() {
+        const now = new Date();
+        let hours = now.getHours();
+        const minutes = String(now.getMinutes()).padStart(2, "0");
+        const seconds = String(now.getSeconds()).padStart(2, "0");
+        let ampm = "am";
+
+        if (hours >= 12) {
+          ampm = "pm";
+        }
+        hours = hours % 12;
+        if (hours === 0) {
+          hours = 12;
+        }
+
+        const timeString = hours + ":" + minutes + ":" + seconds + " " + ampm;
+        const clockEl = document.getElementById("clock-time");
+        if (clockEl) {
+          clockEl.textContent = timeString;
+        }
+      }
+
+      updateClock();
+      setInterval(updateClock, 1000);
+    </script>
+
+    <!-- 🌤 WEATHER WIDGET SCRIPT -->
+    <script>
+      (function(d, s, id) {
+        var js, fjs = d.getElementsByTagName(s)[0];
+        if (!d.getElementById(id)) {
+          js = d.createElement(s);
+          js.id = id;
+          js.src = "https://weatherwidget.io/js/widget.min.js";
+          fjs.parentNode.insertBefore(js, fjs);
+        }
+      })(document, "script", "weatherwidget-io-js");
+    </script>
+
+    <!-- ✅ SIMPLE TO-DO LIST LOGIC (localStorage on this device) -->
+    <script>
+      const TASKS_STORAGE_KEY = "wallDashboardTasks";
+
+      function loadTasks() {
+        try {
+          const saved = localStorage.getItem(TASKS_STORAGE_KEY);
+          return saved ? JSON.parse(saved) : [];
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function saveTasks(tasks) {
+        localStorage.setItem(TASKS_STORAGE_KEY, JSON.stringify(tasks));
+      }
+
+      function renderTasks(tasks) {
+        const listEl = document.getElementById("tasks-list");
+        listEl.innerHTML = "";
+
+        tasks.forEach((task, index) => {
+          const li = document.createElement("li");
+
+          const leftDiv = document.createElement("div");
+          leftDiv.className = "tasks-left";
+
+          const checkbox = document.createElement("input");
+          checkbox.type = "checkbox";
+          checkbox.checked = task.completed;
+          checkbox.addEventListener("change", () => {
+            tasks[index].completed = checkbox.checked;
+            saveTasks(tasks);
+            renderTasks(tasks);
+          });
+
+          const textSpan = document.createElement("span");
+          textSpan.textContent = task.text;
+          textSpan.className = "tasks-text" + (task.completed ? " completed" : "");
+
+          leftDiv.appendChild(checkbox);
+          leftDiv.appendChild(textSpan);
+
+          const deleteBtn = document.createElement("button");
+          deleteBtn.className = "tasks-delete";
+          deleteBtn.textContent = "✕";
+          deleteBtn.addEventListener("click", () => {
+            tasks.splice(index, 1);
+            saveTasks(tasks);
+            renderTasks(tasks);
+          });
+
+          li.appendChild(leftDiv);
+          li.appendChild(deleteBtn);
+          listEl.appendChild(li);
+        });
+      }
+
+      document.addEventListener("DOMContentLoaded", () => {
+        const tasks = loadTasks();
+        renderTasks(tasks);
+
+        const input = document.getElementById("task-input");
+        const addBtn = document.getElementById("task-add-btn");
+
+        function addTaskFromInput() {
+          const text = input.value.trim();
+          if (!text) return;
+          tasks.push({ text, completed: false });
+          input.value = "";
+          saveTasks(tasks);
+          renderTasks(tasks);
+        }
+
+        addBtn.addEventListener("click", addTaskFromInput);
+        input.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") {
+            addTaskFromInput();
+          }
+        });
+      });
+    </script>
+
+    <!-- 🎙️ VOICE → GOOGLE CALENDAR BUTTON -->
+    <div class="assistant-tooltip" id="assistant-tooltip">
+      Tap and say something like:
+      “Apartment tour December 27 at 9am”
+      — I’ll open Google Calendar with that text.
+    </div>
+
+    <button class="assistant-button" id="assistant-button" title="Voice to Google Calendar">
+      🎙
+    </button>
+
+    <script>
+      (function() {
+        const button = document.getElementById("assistant-button");
+        const tooltip = document.getElementById("assistant-tooltip");
+
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        let recognizer = null;
+
+        function showTooltip(message, timeoutMs = 4000) {
+          if (!tooltip) return;
+          tooltip.textContent = message;
+          tooltip.style.display = "block";
+          if (timeoutMs) {
+            setTimeout(() => {
+              tooltip.style.display = "none";
+            }, timeoutMs);
+          }
+        }
+
+        if (!SpeechRecognition) {
+          // Browser doesn't support Web Speech API
+          button.addEventListener("click", () => {
+            showTooltip("Voice input not supported in this browser. Try Chrome.");
+          });
+          return;
+        }
+
+        recognizer = new SpeechRecognition();
+        recognizer.lang = "en-US";
+        recognizer.interimResults = false;
+        recognizer.maxAlternatives = 1;
+
+        button.addEventListener("click", () => {
+          try {
+            recognizer.start();
+            button.classList.add("listening");
+            showTooltip("Listening... Speak your event, e.g. 'Apartment tour December 27 at 9am'", 6000);
+          } catch (e) {
+            // If it was already started, ignore.
+          }
+        });
+
+        recognizer.addEventListener("result", (event) => {
+          button.classList.remove("listening");
+          const transcript = event.results[0][0].transcript;
+          showTooltip("Heard: " + transcript, 4000);
+
+          // Open Google Calendar "create event" screen with the spoken text as the title.
+          const url =
+            "https://calendar.google.com/calendar/u/0/r/eventedit?text=" +
+            encodeURIComponent(transcript);
+          window.open(url, "_blank");
+        });
+
+        recognizer.addEventListener("error", (event) => {
+          button.classList.remove("listening");
+          showTooltip("Didn't catch that. Please try again.");
+        });
+
+        recognizer.addEventListener("end", () => {
+          button.classList.remove("listening");
+        });
+      })();
+    </script>
   </body>
 </html>
