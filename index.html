@@ -3,6 +3,12 @@
   <head>
     <meta charset="UTF-8">
     <title>My Wall Dashboard</title>
+
+    <!-- DM Sans font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&display=swap" rel="stylesheet">
+
     <style>
       * {
         box-sizing: border-box;
@@ -14,7 +20,7 @@
         height: 100%;
         width: 100%;
         background: #000;
-        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        font-family: "DM Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       }
 
       body {
@@ -80,6 +86,9 @@
         grid-row: 1 / 2;
         background: #ffffff;
         color: #000;
+        display: flex;
+        flex-direction: column;
+        padding: 10px 12px;
       }
 
       .tasks-panel {
@@ -114,20 +123,27 @@
         height: 100%;
       }
 
-      /* Generic header (Weather / News label) */
+      /* Headers */
       .panel-header {
         font-size: 14px;
         color: #000;
-        margin-bottom: 6px;
         font-weight: 600;
       }
 
-      /* Move ONLY the News label visually to right side (optional) */
+      /* Weather header row (aligned right) */
+      .weather-header-row {
+        display: flex;
+        justify-content: flex-end;
+        align-items: center;
+        margin-bottom: 6px;
+      }
+
+      /* News header row */
       .news-header-row {
         display: flex;
         justify-content: space-between;
-        align-items: center;
-        margin-bottom: 6px;
+        align-items: baseline;
+        margin-bottom: 10px;
       }
 
       .news-source {
@@ -139,7 +155,7 @@
       .tasks-title {
         color: #000;
         font-size: 18px;
-        font-weight: 600;
+        font-weight: 700;
         margin-bottom: 8px;
       }
 
@@ -223,7 +239,7 @@
         font-size: 14px;
       }
 
-      /* News list styling */
+      /* News list styling – modern cards with images + rank + TLDR */
       .news-list {
         list-style: none;
         margin: 0;
@@ -232,7 +248,9 @@
       }
 
       .news-item {
-        padding: 6px 0;
+        display: flex;
+        gap: 10px;
+        padding: 10px 0;
         border-bottom: 1px solid #e5e7eb;
       }
 
@@ -240,15 +258,50 @@
         border-bottom: none;
       }
 
+      .news-rank {
+        flex: 0 0 26px;
+        font-size: 18px;
+        font-weight: 700;
+        color: #9ca3af;
+        display: flex;
+        align-items: flex-start;
+        justify-content: center;
+      }
+
+      .news-thumb-wrapper {
+        flex: 0 0 110px;
+        max-width: 110px;
+      }
+
+      .news-thumb {
+        width: 100%;
+        height: 70px;
+        border-radius: 12px;
+        object-fit: cover;
+        background: #e5e7eb;
+      }
+
+      .news-content {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+      }
+
       .news-time {
         font-size: 11px;
         color: #9ca3af;
         margin-bottom: 2px;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
       }
 
       .news-title {
-        font-size: 13px;
+        font-size: 14px;
         color: #111827;
+        font-weight: 600;
+        line-height: 1.3;
+        margin-bottom: 2px;
       }
 
       .news-title a {
@@ -260,9 +313,16 @@
         text-decoration: underline;
       }
 
+      .news-summary {
+        font-size: 12px;
+        color: #6b7280;
+        line-height: 1.35;
+      }
+
       .news-error {
         font-size: 13px;
         color: #ef4444;
+        margin-top: 6px;
       }
 
       /* Floating voice button */
@@ -328,10 +388,12 @@
         ></iframe>
       </div>
 
-      <!-- 🌤 TOP-RIGHT: WEATHER -->
+      <!-- 🌤 TOP-RIGHT: WEATHER (header right-aligned) -->
       <div class="panel weather-panel">
-        <div class="panel-inner">
+        <div class="weather-header-row">
           <div class="panel-header">Weather</div>
+        </div>
+        <div class="panel-inner">
           <a
             class="weatherwidget-io"
             href="https://forecast7.com/en/27d95n82d46/tampa/"
@@ -358,15 +420,13 @@
         <ul class="tasks-list" id="tasks-list"></ul>
       </div>
 
-      <!-- 📰 BOTTOM-RIGHT: NEWS (custom RSS feed) -->
+      <!-- 📰 BOTTOM-RIGHT: NEWS (custom BBC top 10) -->
       <div class="panel news-panel">
         <div class="news-header-row">
-          <div class="panel-header">News</div>
-          <div class="news-source">Source: BBC News</div>
+          <div class="panel-header">Top News</div>
+          <div class="news-source">BBC – Top 10 Headlines</div>
         </div>
-        <ul class="news-list" id="news-list">
-          <!-- Filled by JS -->
-        </ul>
+        <ul class="news-list" id="news-list"></ul>
         <div class="news-error" id="news-error" style="display:none;"></div>
       </div>
 
@@ -496,17 +556,22 @@
       });
     </script>
 
-    <!-- 📰 NEWS FEED SCRIPT (BBC via rss2json) -->
+    <!-- 📰 NEWS FEED SCRIPT (BBC via rss2json, top 10 with TLDRs) -->
     <script>
       (function() {
         const listEl = document.getElementById("news-list");
         const errorEl = document.getElementById("news-error");
 
-        // BBC News RSS -> converted to JSON by rss2json
-        const rssUrl = "http://feeds.bbci.co.uk/news/rss.xml";
+        const rssUrl = "https://feeds.bbci.co.uk/news/rss.xml";
         const apiUrl =
           "https://api.rss2json.com/v1/api.json?rss_url=" +
           encodeURIComponent(rssUrl);
+
+        function stripHtml(html) {
+          const tmp = document.createElement("div");
+          tmp.innerHTML = html;
+          return (tmp.textContent || tmp.innerText || "").trim();
+        }
 
         fetch(apiUrl)
           .then((res) => res.json())
@@ -515,23 +580,43 @@
               throw new Error("No items in feed");
             }
 
-            const items = data.items.slice(0, 8); // first 8 headlines
+            // Top 10 headlines
+            const items = data.items.slice(0, 10);
             listEl.innerHTML = "";
 
-            items.forEach((item) => {
+            items.forEach((item, index) => {
               const li = document.createElement("li");
               li.className = "news-item";
 
+              // Rank number 1–10
+              const rankEl = document.createElement("div");
+              rankEl.className = "news-rank";
+              rankEl.textContent = index + 1;
+
+              const thumbWrapper = document.createElement("div");
+              thumbWrapper.className = "news-thumb-wrapper";
+
+              const img = document.createElement("img");
+              img.className = "news-thumb";
+              if (item.thumbnail) {
+                img.src = item.thumbnail;
+              } else if (item.enclosure && item.enclosure.link) {
+                img.src = item.enclosure.link;
+              }
+              thumbWrapper.appendChild(img);
+
+              const contentDiv = document.createElement("div");
+              contentDiv.className = "news-content";
+
               const timeEl = document.createElement("div");
               timeEl.className = "news-time";
-              // Use published date if available
               const pubDate = item.pubDate ? new Date(item.pubDate) : null;
               if (pubDate && !isNaN(pubDate.getTime())) {
                 const hours = String(pubDate.getHours()).padStart(2, "0");
                 const minutes = String(pubDate.getMinutes()).padStart(2, "0");
                 timeEl.textContent = `${hours}:${minutes}`;
               } else {
-                timeEl.textContent = "";
+                timeEl.textContent = "LATEST";
               }
 
               const titleEl = document.createElement("div");
@@ -543,10 +628,24 @@
               link.textContent = item.title;
               titleEl.appendChild(link);
 
-              if (timeEl.textContent) {
-                li.appendChild(timeEl);
+              const summaryEl = document.createElement("div");
+              summaryEl.className = "news-summary";
+              const rawDesc = item.description || "";
+              const cleanText = stripHtml(rawDesc);
+              const maxLen = 120;
+              let shortText = cleanText;
+              if (cleanText.length > maxLen) {
+                shortText = cleanText.slice(0, maxLen).trim() + "…";
               }
-              li.appendChild(titleEl);
+              summaryEl.textContent = shortText;
+
+              contentDiv.appendChild(timeEl);
+              contentDiv.appendChild(titleEl);
+              contentDiv.appendChild(summaryEl);
+
+              li.appendChild(rankEl);
+              li.appendChild(thumbWrapper);
+              li.appendChild(contentDiv);
               listEl.appendChild(li);
             });
           })
