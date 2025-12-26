@@ -97,6 +97,9 @@
         grid-row: 3 / 4;
         background: #ffffff;
         color: #000;
+        display: flex;
+        flex-direction: column;
+        padding: 12px 14px;
       }
 
       iframe {
@@ -111,22 +114,25 @@
         height: 100%;
       }
 
-      /* Generic header (used for Weather) */
+      /* Generic header (Weather / News label) */
       .panel-header {
-        position: absolute;
-        top: 8px;
-        left: 12px;
         font-size: 14px;
         color: #000;
-        text-shadow: 0 0 4px rgba(255, 255, 255, 0.4);
-        z-index: 2;
+        margin-bottom: 6px;
+        font-weight: 600;
       }
 
-      /* Move ONLY the News label to the right side */
-      .news-panel .panel-header {
-        left: auto;
-        right: 12px;
-        text-shadow: none;
+      /* Move ONLY the News label visually to right side (optional) */
+      .news-header-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 6px;
+      }
+
+      .news-source {
+        font-size: 12px;
+        color: #6b7280;
       }
 
       /* Tasks panel styling */
@@ -217,7 +223,49 @@
         font-size: 14px;
       }
 
-      /* Floating voice button (ChatGPT-style) */
+      /* News list styling */
+      .news-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        overflow-y: auto;
+      }
+
+      .news-item {
+        padding: 6px 0;
+        border-bottom: 1px solid #e5e7eb;
+      }
+
+      .news-item:last-child {
+        border-bottom: none;
+      }
+
+      .news-time {
+        font-size: 11px;
+        color: #9ca3af;
+        margin-bottom: 2px;
+      }
+
+      .news-title {
+        font-size: 13px;
+        color: #111827;
+      }
+
+      .news-title a {
+        color: inherit;
+        text-decoration: none;
+      }
+
+      .news-title a:hover {
+        text-decoration: underline;
+      }
+
+      .news-error {
+        font-size: 13px;
+        color: #ef4444;
+      }
+
+      /* Floating voice button */
       .assistant-button {
         position: fixed;
         bottom: 20px;
@@ -226,7 +274,7 @@
         height: 60px;
         border-radius: 50%;
         border: none;
-        background: #22c55e;   /* green */
+        background: #22c55e;
         color: #ffffff;
         font-size: 28px;
         font-weight: bold;
@@ -239,7 +287,7 @@
       }
 
       .assistant-button.listening {
-        background: #f97316;   /* orange when recording */
+        background: #f97316;
       }
 
       .assistant-tooltip {
@@ -289,14 +337,14 @@
             href="https://forecast7.com/en/27d95n82d46/tampa/"
             data-label_1="TAMPA"
             data-label_2="WEATHER"
-            data-theme="dark"
+            data-theme="pure"
           >
             TAMPA WEATHER
           </a>
         </div>
       </div>
 
-      <!-- ✅ MIDDLE-RIGHT: TO-DO LIST -->
+      <!-- ✅ MIDDLE-RIGHT: TO-Do LIST -->
       <div class="panel tasks-panel">
         <div class="tasks-title">To-Do</div>
         <div class="tasks-input-row">
@@ -310,17 +358,16 @@
         <ul class="tasks-list" id="tasks-list"></ul>
       </div>
 
-      <!-- 📰 BOTTOM-RIGHT: LIVE NEWS FEED -->
+      <!-- 📰 BOTTOM-RIGHT: NEWS (custom RSS feed) -->
       <div class="panel news-panel">
-        <div class="panel-inner">
-          <!-- Move our label to the right so it doesn’t clash with “Just in” on the left -->
+        <div class="news-header-row">
           <div class="panel-header">News</div>
-          <iframe
-            src="https://www.euronews.com/embed/timeline"
-            scrolling="no"
-            style="border:none; width:100%; height:100%;"
-          ></iframe>
+          <div class="news-source">Source: BBC News</div>
         </div>
+        <ul class="news-list" id="news-list">
+          <!-- Filled by JS -->
+        </ul>
+        <div class="news-error" id="news-error" style="display:none;"></div>
       </div>
 
     </div>
@@ -449,11 +496,74 @@
       });
     </script>
 
+    <!-- 📰 NEWS FEED SCRIPT (BBC via rss2json) -->
+    <script>
+      (function() {
+        const listEl = document.getElementById("news-list");
+        const errorEl = document.getElementById("news-error");
+
+        // BBC News RSS -> converted to JSON by rss2json
+        const rssUrl = "http://feeds.bbci.co.uk/news/rss.xml";
+        const apiUrl =
+          "https://api.rss2json.com/v1/api.json?rss_url=" +
+          encodeURIComponent(rssUrl);
+
+        fetch(apiUrl)
+          .then((res) => res.json())
+          .then((data) => {
+            if (!data || !data.items) {
+              throw new Error("No items in feed");
+            }
+
+            const items = data.items.slice(0, 8); // first 8 headlines
+            listEl.innerHTML = "";
+
+            items.forEach((item) => {
+              const li = document.createElement("li");
+              li.className = "news-item";
+
+              const timeEl = document.createElement("div");
+              timeEl.className = "news-time";
+              // Use published date if available
+              const pubDate = item.pubDate ? new Date(item.pubDate) : null;
+              if (pubDate && !isNaN(pubDate.getTime())) {
+                const hours = String(pubDate.getHours()).padStart(2, "0");
+                const minutes = String(pubDate.getMinutes()).padStart(2, "0");
+                timeEl.textContent = `${hours}:${minutes}`;
+              } else {
+                timeEl.textContent = "";
+              }
+
+              const titleEl = document.createElement("div");
+              titleEl.className = "news-title";
+              const link = document.createElement("a");
+              link.href = item.link;
+              link.target = "_blank";
+              link.rel = "noopener noreferrer";
+              link.textContent = item.title;
+              titleEl.appendChild(link);
+
+              if (timeEl.textContent) {
+                li.appendChild(timeEl);
+              }
+              li.appendChild(titleEl);
+              listEl.appendChild(li);
+            });
+          })
+          .catch((err) => {
+            console.error(err);
+            errorEl.style.display = "block";
+            errorEl.textContent =
+              "Unable to load news right now. Check your internet or try again later.";
+          });
+      })();
+    </script>
+
     <!-- 🎙️ VOICE → GOOGLE CALENDAR BUTTON -->
     <div class="assistant-tooltip" id="assistant-tooltip">
       Tap and say something like:
       “Apartment tour December 27 at 9am”
-      — I’ll open Google Calendar with that text.
+      — I’ll open Google Calendar with that event pre-filled.
     </div>
 
     <button class="assistant-button" id="assistant-button" title="Voice to Google Calendar">
@@ -465,7 +575,8 @@
         const button = document.getElementById("assistant-button");
         const tooltip = document.getElementById("assistant-tooltip");
 
-        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        const SpeechRecognition =
+          window.SpeechRecognition || window.webkitSpeechRecognition;
         let recognizer = null;
 
         function showTooltip(message, timeoutMs = 4000) {
@@ -480,7 +591,6 @@
         }
 
         if (!SpeechRecognition) {
-          // Browser doesn't support Web Speech API
           button.addEventListener("click", () => {
             showTooltip("Voice input not supported in this browser. Try Chrome.");
           });
@@ -492,13 +602,27 @@
         recognizer.interimResults = false;
         recognizer.maxAlternatives = 1;
 
+        function formatForGC(d) {
+          const pad2 = (n) => String(n).padStart(2, "0");
+          const year = d.getFullYear();
+          const month = pad2(d.getMonth() + 1);
+          const day = pad2(d.getDate());
+          const hour = pad2(d.getHours());
+          const min = pad2(d.getMinutes());
+          const sec = pad2(d.getSeconds());
+          return `${year}${month}${day}T${hour}${min}${sec}`;
+        }
+
         button.addEventListener("click", () => {
           try {
             recognizer.start();
             button.classList.add("listening");
-            showTooltip("Listening... Speak your event, e.g. 'Apartment tour December 27 at 9am'", 6000);
+            showTooltip(
+              "Listening... Say: “Apartment tour December 27 at 9am”",
+              6000
+            );
           } catch (e) {
-            // If it was already started, ignore.
+            // ignore double-start
           }
         });
 
@@ -507,14 +631,30 @@
           const transcript = event.results[0][0].transcript;
           showTooltip("Heard: " + transcript, 4000);
 
-          // Open Google Calendar "create event" screen with the spoken text as the title.
-          const url =
-            "https://calendar.google.com/calendar/u/0/r/eventedit?text=" +
-            encodeURIComponent(transcript);
+          let url;
+          let parsed = new Date(transcript);
+
+          if (!isNaN(parsed.getTime())) {
+            const start = parsed;
+            const end = new Date(start.getTime() + 60 * 60 * 1000);
+            const datesParam = formatForGC(start) + "/" + formatForGC(end);
+
+            url =
+              "https://calendar.google.com/calendar/u/0/r/eventedit?action=TEMPLATE" +
+              "&text=" +
+              encodeURIComponent(transcript) +
+              "&dates=" +
+              encodeURIComponent(datesParam);
+          } else {
+            url =
+              "https://calendar.google.com/calendar/u/0/r/eventedit?text=" +
+              encodeURIComponent(transcript);
+          }
+
           window.open(url, "_blank");
         });
 
-        recognizer.addEventListener("error", (event) => {
+        recognizer.addEventListener("error", () => {
           button.classList.remove("listening");
           showTooltip("Didn't catch that. Please try again.");
         });
