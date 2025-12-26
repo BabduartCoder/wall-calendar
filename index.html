@@ -61,7 +61,7 @@
         flex: 1;
         display: grid;
         grid-template-columns: 2fr 1fr;
-        grid-template-rows: auto 1fr 2fr;  /* weather small, tasks medium, news larger */
+        grid-template-rows: auto 1fr 2fr;
         height: 100%;
         width: 100%;
         gap: 16px;
@@ -78,7 +78,7 @@
 
       .calendar-panel {
         grid-column: 1 / 2;
-        grid-row: 1 / 4;  /* span all rows on the left */
+        grid-row: 1 / 4;
       }
 
       .weather-panel {
@@ -123,7 +123,6 @@
         height: 100%;
       }
 
-      /* Headers */
       .panel-header {
         font-size: 14px;
         color: #000;
@@ -388,7 +387,7 @@
         ></iframe>
       </div>
 
-      <!-- 🌤 TOP-RIGHT: WEATHER (header right-aligned) -->
+      <!-- 🌤 TOP-RIGHT: WEATHER (header right-aligned, now °F) -->
       <div class="panel weather-panel">
         <div class="weather-header-row">
           <div class="panel-header">Weather</div>
@@ -396,10 +395,11 @@
         <div class="panel-inner">
           <a
             class="weatherwidget-io"
-            href="https://forecast7.com/en/27d95n82d46/tampa/"
+            href="https://forecast7.com/en/27d95n82d46/tampa/?unit=us"
             data-label_1="TAMPA"
             data-label_2="WEATHER"
             data-theme="pure"
+            data-units="us"
           >
             TAMPA WEATHER
           </a>
@@ -556,7 +556,7 @@
       });
     </script>
 
-    <!-- 📰 NEWS FEED SCRIPT (BBC via rss2json, top 10 with TLDRs) -->
+    <!-- 📰 NEWS FEED SCRIPT (BBC via rss2json, top 10 with TLDRs, auto-refresh, date only) -->
     <script>
       (function() {
         const listEl = document.getElementById("news-list");
@@ -573,88 +573,100 @@
           return (tmp.textContent || tmp.innerText || "").trim();
         }
 
-        fetch(apiUrl)
-          .then((res) => res.json())
-          .then((data) => {
-            if (!data || !data.items) {
-              throw new Error("No items in feed");
-            }
+        function formatDateMdy(dateObj) {
+          const pad2 = (n) => String(n).padStart(2, "0");
+          const month = pad2(dateObj.getMonth() + 1);
+          const day = pad2(dateObj.getDate());
+          const year = dateObj.getFullYear();
+          return `${month}/${day}/${year}`;
+        }
 
-            // Top 10 headlines
-            const items = data.items.slice(0, 10);
-            listEl.innerHTML = "";
-
-            items.forEach((item, index) => {
-              const li = document.createElement("li");
-              li.className = "news-item";
-
-              // Rank number 1–10
-              const rankEl = document.createElement("div");
-              rankEl.className = "news-rank";
-              rankEl.textContent = index + 1;
-
-              const thumbWrapper = document.createElement("div");
-              thumbWrapper.className = "news-thumb-wrapper";
-
-              const img = document.createElement("img");
-              img.className = "news-thumb";
-              if (item.thumbnail) {
-                img.src = item.thumbnail;
-              } else if (item.enclosure && item.enclosure.link) {
-                img.src = item.enclosure.link;
-              }
-              thumbWrapper.appendChild(img);
-
-              const contentDiv = document.createElement("div");
-              contentDiv.className = "news-content";
-
-              const timeEl = document.createElement("div");
-              timeEl.className = "news-time";
-              const pubDate = item.pubDate ? new Date(item.pubDate) : null;
-              if (pubDate && !isNaN(pubDate.getTime())) {
-                const hours = String(pubDate.getHours()).padStart(2, "0");
-                const minutes = String(pubDate.getMinutes()).padStart(2, "0");
-                timeEl.textContent = `${hours}:${minutes}`;
-              } else {
-                timeEl.textContent = "LATEST";
+        function fetchNews() {
+          fetch(apiUrl)
+            .then((res) => res.json())
+            .then((data) => {
+              if (!data || !data.items) {
+                throw new Error("No items in feed");
               }
 
-              const titleEl = document.createElement("div");
-              titleEl.className = "news-title";
-              const link = document.createElement("a");
-              link.href = item.link;
-              link.target = "_blank";
-              link.rel = "noopener noreferrer";
-              link.textContent = item.title;
-              titleEl.appendChild(link);
+              const items = data.items.slice(0, 10);
+              listEl.innerHTML = "";
 
-              const summaryEl = document.createElement("div");
-              summaryEl.className = "news-summary";
-              const rawDesc = item.description || "";
-              const cleanText = stripHtml(rawDesc);
-              const maxLen = 120;
-              let shortText = cleanText;
-              if (cleanText.length > maxLen) {
-                shortText = cleanText.slice(0, maxLen).trim() + "…";
-              }
-              summaryEl.textContent = shortText;
+              items.forEach((item, index) => {
+                const li = document.createElement("li");
+                li.className = "news-item";
 
-              contentDiv.appendChild(timeEl);
-              contentDiv.appendChild(titleEl);
-              contentDiv.appendChild(summaryEl);
+                const rankEl = document.createElement("div");
+                rankEl.className = "news-rank";
+                rankEl.textContent = index + 1;
 
-              li.appendChild(rankEl);
-              li.appendChild(thumbWrapper);
-              li.appendChild(contentDiv);
-              listEl.appendChild(li);
+                const thumbWrapper = document.createElement("div");
+                thumbWrapper.className = "news-thumb-wrapper";
+
+                const img = document.createElement("img");
+                img.className = "news-thumb";
+                if (item.thumbnail) {
+                  img.src = item.thumbnail;
+                } else if (item.enclosure && item.enclosure.link) {
+                  img.src = item.enclosure.link;
+                }
+                thumbWrapper.appendChild(img);
+
+                const contentDiv = document.createElement("div");
+                contentDiv.className = "news-content";
+
+                const timeEl = document.createElement("div");
+                timeEl.className = "news-time";
+                const pubDate = item.pubDate ? new Date(item.pubDate) : null;
+                if (pubDate && !isNaN(pubDate.getTime())) {
+                  timeEl.textContent = "PUBLISHED " + formatDateMdy(pubDate);
+                } else {
+                  timeEl.textContent = "PUBLISHED –";
+                }
+
+                const titleEl = document.createElement("div");
+                titleEl.className = "news-title";
+                const link = document.createElement("a");
+                link.href = item.link;
+                link.target = "_blank";
+                link.rel = "noopener noreferrer";
+                link.textContent = item.title;
+                titleEl.appendChild(link);
+
+                const summaryEl = document.createElement("div");
+                summaryEl.className = "news-summary";
+                const rawDesc = item.description || "";
+                const cleanText = stripHtml(rawDesc);
+                const maxLen = 120;
+                let shortText = cleanText;
+                if (cleanText.length > maxLen) {
+                  shortText = cleanText.slice(0, maxLen).trim() + "…";
+                }
+                summaryEl.textContent = shortText;
+
+                contentDiv.appendChild(timeEl);
+                contentDiv.appendChild(titleEl);
+                contentDiv.appendChild(summaryEl);
+
+                li.appendChild(rankEl);
+                li.appendChild(thumbWrapper);
+                li.appendChild(contentDiv);
+                listEl.appendChild(li);
+              });
+
+              errorEl.style.display = "none";
+            })
+            .catch((err) => {
+              console.error(err);
+              errorEl.style.display = "block";
+              errorEl.textContent =
+                "Unable to load news right now. Check your internet or try again later.";
             });
-          })
-          .catch((err) => {
-            console.error(err);
-            errorEl.style.display = "block";
-            errorEl.textContent =
-              "Unable to load news right now. Check your internet or try again later.";
-          });
+        }
+
+        // Initial load + auto-refresh every 10 minutes
+        fetchNews();
+        setInterval(fetchNews, 600000);
       })();
     </script>
 
